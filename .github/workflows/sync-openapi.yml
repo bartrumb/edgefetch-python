@@ -16,12 +16,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout edgefetch-python
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: edgefetch-python
 
       - name: Checkout upstream edgefetch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: bartrumb/edgefetch
           ref: main
