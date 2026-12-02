@@ -325,6 +325,7 @@ async def test_search_extract_catalog_and_agents(aresponses: ResponsesMockServer
             max_results=5,
             time_range="month",
             detail="compact",
+            budget_usd=0.005,
             include_domains=["docs.example.com"],
             exclude_domains=["spam.example.com"],
             include_raw_content=False,

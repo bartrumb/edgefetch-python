@@ -368,6 +368,7 @@ class EdgeFetchClient:
         time_range: SearchTimeRange | None = None,
         detail: SearchDetail = "standard",
         *,
+        budget_usd: float | None = None,
         include_domains: Sequence[str] | None = None,
         exclude_domains: Sequence[str] | None = None,
         include_raw_content: bool | None = None,
@@ -382,6 +383,8 @@ class EdgeFetchClient:
         }
         if time_range is not None:
             payload["timeRange"] = time_range
+        if budget_usd is not None:
+            payload["budgetUsd"] = float(budget_usd)
         if include_domains is not None:
             payload["includeDomains"] = list(include_domains)
         if exclude_domains is not None:
