@@ -649,3 +649,34 @@ async def test_health_pack_seq_and_interact_observe_ref(aresponses: ResponsesMoc
         )
         assert step2.closed is True
         assert "$240/yr" in (step2.markdown or "")
+
+
+async def test_client_never_follows_http_redirects_to_prevent_ssrf_or_token_leak(
+    aresponses: ResponsesMockServer,
+) -> None:
+    internal_hits = 0
+
+    async def handle_redirect(request: web.Request) -> web.Response:
+        return aresponses.Response(
+            status=302,
+            headers={"Location": "http://internal.lan.local/api/config"},
+        )
+
+    async def handle_internal(request: web.Request) -> web.Response:
+        nonlocal internal_hits
+        internal_hits += 1
+        return aresponses.Response(
+            status=200,
+            headers={"Content-Type": "application/json"},
+            text=json.dumps({"ok": True, "version": "stolen"}),
+        )
+
+    aresponses.add(HOST, "/v1/capabilities", "GET", handle_redirect)
+    aresponses.add("internal.lan.local", "/api/config", "GET", handle_internal)
+
+    async with aiohttp.ClientSession() as session:
+        client = EdgeFetchClient(HUB, CALLER_KEY, session)
+        with pytest.raises(EdgeFetchError) as exc_info:
+            await client.capabilities()
+        assert exc_info.value.status == 302
+        assert internal_hits == 0

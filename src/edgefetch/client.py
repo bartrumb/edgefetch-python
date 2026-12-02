@@ -155,6 +155,7 @@ class EdgeFetchClient:
                 headers=headers,
                 json=json_body,
                 timeout=self._timeout,
+                allow_redirects=False,
             ) as resp:
                 status = resp.status
                 resp_headers = resp.headers
