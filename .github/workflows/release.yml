@@ -37,3 +37,28 @@ jobs:
           path: dist/
       - name: Publish distribution to PyPI via OIDC Trusted Publishing
         uses: pypa/gh-action-pypi-publish@release/v1
+
+  notify-ecosystem:
+    needs: publish-pypi
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Dispatch edgefetch-python-released to edgefetch-homeassistant
+        env:
+          DISPATCH_TOKEN: ${{ secrets.ECOSYSTEM_DISPATCH_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DISPATCH_TOKEN:-}" ]; then
+            echo "Skipping instant push dispatch; bartrumb/edgefetch-homeassistant syncs automatically via scheduled pull workflows." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          payload=$(printf '{"event_type":"edgefetch-python-released","client_payload":{"tag":"%s","sha":"%s"}}' "$TAG_NAME" "$COMMIT_SHA")
+          curl -fsSL -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${DISPATCH_TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/repos/bartrumb/edgefetch-homeassistant/dispatches \
+            -d "$payload"
+          echo "Dispatched edgefetch-python-released (${TAG_NAME}) to bartrumb/edgefetch-homeassistant." >> "$GITHUB_STEP_SUMMARY"

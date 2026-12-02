@@ -1,0 +1,96 @@
+name: Sync Upstream OpenAPI Contract
+
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [edgefetch-updated]
+  schedule:
+    - cron: "15 6 * * *"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-openapi-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout edgefetch-python
+        uses: actions/checkout@v4
+        with:
+          path: edgefetch-python
+
+      - name: Checkout upstream edgefetch
+        uses: actions/checkout@v4
+        with:
+          repository: bartrumb/edgefetch
+          ref: main
+          path: edgefetch
+
+      - name: Set up Python 3.13
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+
+      - name: Check OpenAPI contract sync
+        id: check
+        working-directory: edgefetch-python
+        run: |
+          set +e
+          output=$(python3 scripts/check_openapi_sync.py --openapi-file ../edgefetch/docs/openapi.json 2>&1)
+          rc=$?
+          set -e
+          echo "$output"
+          upstream_sha=$(git -C ../edgefetch rev-parse HEAD)
+          {
+            echo "rc=$rc"
+            echo "upstream_sha=$upstream_sha"
+            echo "report<<EOF_SYNC_REPORT"
+            echo "$output"
+            echo "EOF_SYNC_REPORT"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Open or update sync issue on drift
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RC: ${{ steps.check.outputs.rc }}
+          UPSTREAM_SHA: ${{ steps.check.outputs.upstream_sha }}
+          REPORT: ${{ steps.check.outputs.report }}
+        run: |
+          set -euo pipefail
+          TITLE="[Sync] Upstream EdgeFetch OpenAPI schema changed"
+          existing_num=$(gh issue list --repo "$REPO" --state open --search "\"$TITLE\" in:title" --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -n 1 || true)
+
+          if [ "$RC" = "0" ]; then
+            echo "### OpenAPI Contract Sync" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Upstream commit: \`bartrumb/edgefetch@${UPSTREAM_SHA}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Result: ${REPORT}" >> "$GITHUB_STEP_SUMMARY"
+            if [ -n "$existing_num" ]; then
+              gh issue close "$existing_num" --repo "$REPO" --comment "Resolved: \`edgefetch-python\` matches \`bartrumb/edgefetch@${UPSTREAM_SHA}\`."
+            fi
+            exit 0
+          fi
+
+          body_file=$(mktemp)
+          trap 'rm -f "$body_file"' EXIT
+          cat > "$body_file" <<EOF
+          Automated contract verification detected drift between \`bartrumb/edgefetch-python\` and upstream [\`bartrumb/edgefetch@${UPSTREAM_SHA::12}\`](https://github.com/bartrumb/edgefetch/commit/${UPSTREAM_SHA}).
+
+          \`\`\`text
+          ${REPORT}
+          \`\`\`
+
+          Run locally to reproduce:
+          \`\`\`bash
+          python3 scripts/check_openapi_sync.py
+          \`\`\`
+          EOF
+
+          if [ -n "$existing_num" ]; then
+            gh issue edit "$existing_num" --repo "$REPO" --body-file "$body_file"
+            echo "Updated open sync issue #${existing_num}."
+          else
+            gh issue create --repo "$REPO" --title "$TITLE" --body-file "$body_file"
+          fi
+          exit 1
