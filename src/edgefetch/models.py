@@ -12,6 +12,30 @@ type RenderMode = Literal["off", "auto", "always", "browser"]
 type VisibilityMode = Literal["public", "private"]
 type CatalogPlatform = Literal["auto", "shopify", "woocommerce"]
 type CatalogFields = Literal["full", "lean"]
+type InteractActionType = Literal[
+    "observe",
+    "click",
+    "fill",
+    "type",
+    "press",
+    "wait",
+    "scroll",
+    "select",
+    "hover",
+    "navigate",
+]
+
+
+class InteractAction(TypedDict, total=False):
+    """Browser interaction action item for `POST /v1/interact`."""
+
+    type: InteractActionType
+    selector: str
+    ref: int
+    value: str
+    key: str
+    url: str
+    waitMs: int
 
 
 class JsonFormatSpec(TypedDict, total=False):
@@ -33,6 +57,8 @@ class HealthStatus:
     version: str | None = None
     hub_id: str | None = None
     connected_agents: int | None = None
+    pack_seq: int | None = None
+    pack_expired: bool = False
     raw: dict[str, Any] = field(default_factory=dict)
 
 
@@ -178,4 +204,19 @@ class AgentsStatus:
     distinct_public_ips: int = 0
     tracker_list_version: str | None = None
     agents: list[AgentNodeInfo] = field(default_factory=list)
+    raw: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(slots=True, frozen=True)
+class InteractResult:
+    """Response from `POST /v1/interact`."""
+
+    ok: bool
+    session_id: str | None = None
+    closed: bool = False
+    final_url: str | None = None
+    markdown: str | None = None
+    actions: list[dict[str, Any]] = field(default_factory=list)
+    action_screenshots: list[str] = field(default_factory=list)
+    pack_seq: int | None = None
     raw: dict[str, Any] = field(default_factory=dict)
