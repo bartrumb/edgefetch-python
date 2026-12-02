@@ -1,0 +1,69 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "edgefetch"
+version = "0.1.0"
+description = "Async Python client for the EdgeFetch Hub HTTP API"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.13"
+authors = [
+  { name = "Brett Bartrum" },
+]
+keywords = ["edgefetch", "home-assistant", "aiohttp", "web-search", "adapters"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Framework :: AsyncIO",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Typing :: Typed",
+]
+dependencies = [
+  "aiohttp>=3.10.0",
+]
+
+[project.urls]
+Homepage = "https://edgefetch.dev"
+Documentation = "https://edgefetch.dev/reference/http-api/"
+Repository = "https://github.com/bartrumb/edgefetch-python"
+Issues = "https://github.com/bartrumb/edgefetch-python/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/edgefetch"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+warn_unreachable = true
+packages = ["edgefetch"]
+mypy_path = ["src"]
+
+[dependency-groups]
+dev = [
+  "aresponses>=3.0.0",
+  "build>=1.2.2",
+  "mypy>=1.13.0",
+  "pytest>=8.3.0",
+  "pytest-asyncio>=0.24.0",
+  "pytest-cov>=6.0.0",
+  "ruff>=0.8.0",
+]
