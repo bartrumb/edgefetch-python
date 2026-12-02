@@ -28,6 +28,7 @@ def _matching_openapi_fixture() -> dict[str, Any]:
             "/openapi.json": {"get": {}},
             "/v1/capabilities": {"get": {}},
             "/v1/scrape": {"post": {}},
+            "/v1/interact": {"post": {}},
             "/v1/search": {"post": {}},
             "/v1/extract": {"post": {}},
             "/v1/catalog": {"post": {}},
@@ -73,6 +74,37 @@ def _matching_openapi_fixture() -> dict[str, Any]:
                     "properties": {
                         "platform": {"enum": ["auto", "shopify", "woocommerce"]},
                         "fields": {"enum": ["full", "lean"]},
+                    }
+                },
+                "HealthResponse": {
+                    "properties": {
+                        "ok": {"type": "boolean"},
+                        "packSeq": {"type": "integer", "minimum": 0},
+                    }
+                },
+                "InteractRequest": {
+                    "properties": {
+                        "actions": {
+                            "items": {
+                                "properties": {
+                                    "type": {
+                                        "enum": [
+                                            "observe",
+                                            "click",
+                                            "fill",
+                                            "type",
+                                            "press",
+                                            "wait",
+                                            "scroll",
+                                            "select",
+                                            "hover",
+                                            "navigate",
+                                        ]
+                                    },
+                                    "ref": {"type": "integer", "minimum": 1, "maximum": 300},
+                                }
+                            }
+                        }
                     }
                 },
             }

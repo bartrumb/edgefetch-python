@@ -26,6 +26,8 @@ from .models import (
     ExtractItem,
     ExtractResult,
     HealthStatus,
+    InteractAction,
+    InteractResult,
     RenderMode,
     ScrapeFormat,
     ScrapeResult,
@@ -235,6 +237,8 @@ class EdgeFetchClient:
             version=_as_str(body.get("version")),
             hub_id=_as_str(body.get("hubId")) or _as_str(body.get("id")),
             connected_agents=_as_int(body.get("connectedAgents")),
+            pack_seq=_as_int(body.get("packSeq")),
+            pack_expired=bool(body.get("packExpired", False)),
             raw=body,
         )
 
@@ -615,5 +619,52 @@ class EdgeFetchClient:
             distinct_public_ips=_as_int(body.get("distinctPublicIps")) or 0,
             tracker_list_version=_as_str(body.get("trackerListVersion")),
             agents=nodes,
+            raw=body,
+        )
+
+    async def interact(
+        self,
+        url: str | None = None,
+        *,
+        actions: Sequence[InteractAction | Mapping[str, Any]] | None = None,
+        session_id: str | None = None,
+        keep_session: bool | None = None,
+        close_session: bool | None = None,
+        include_screenshots: bool | None = None,
+        visibility: VisibilityMode | None = None,
+    ) -> InteractResult:
+        """Drive a sandboxed headless browser session via `POST /v1/interact`."""
+        payload: dict[str, Any] = {}
+        if url is not None:
+            payload["url"] = url
+        if actions is not None:
+            payload["actions"] = [dict(a) for a in actions]
+        if session_id is not None:
+            payload["sessionId"] = session_id
+        if keep_session is not None:
+            payload["keepSession"] = keep_session
+        if close_session is not None:
+            payload["closeSession"] = close_session
+        if include_screenshots is not None:
+            payload["includeScreenshots"] = include_screenshots
+        if visibility is not None:
+            payload["visibility"] = visibility
+
+        body, _, _ = await self._request("POST", "/v1/interact", json_body=payload)
+        raw_actions = body.get("actions")
+        act_list = (
+            [a for a in raw_actions if isinstance(a, dict)] if isinstance(raw_actions, list) else []
+        )
+        raw_shots = body.get("actionScreenshots")
+        shots = [s for s in raw_shots if isinstance(s, str)] if isinstance(raw_shots, list) else []
+        return InteractResult(
+            ok=bool(body.get("ok", True)),
+            session_id=_as_str(body.get("sessionId")),
+            closed=bool(body.get("closed", False)),
+            final_url=_as_str(body.get("finalUrl")),
+            markdown=body.get("markdown") if isinstance(body.get("markdown"), str) else None,
+            actions=act_list,
+            action_screenshots=shots,
+            pack_seq=_as_int(body.get("packSeq")),
             raw=body,
         )

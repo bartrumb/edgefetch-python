@@ -569,3 +569,83 @@ async def test_openapi_origin_and_go_hub_forbidden(aresponses: ResponsesMockServ
             await client.agents()
         assert exc_info.value.status == 403
         assert exc_info.value.code == "forbidden"
+
+
+async def test_health_pack_seq_and_interact_observe_ref(aresponses: ResponsesMockServer) -> None:
+    """Verify HealthStatus.pack_seq and POST /v1/interact with observe & ref actions."""
+    aresponses.add(
+        HOST,
+        "/health",
+        "GET",
+        aresponses.Response(
+            status=200,
+            headers={"Content-Type": "application/json"},
+            text=json.dumps({"ok": True, "version": "2.8.44", "packSeq": 0, "packExpired": False}),
+        ),
+    )
+    aresponses.add(
+        HOST,
+        "/v1/interact",
+        "POST",
+        aresponses.Response(
+            status=200,
+            headers={"Content-Type": "application/json"},
+            text=json.dumps(
+                {
+                    "ok": True,
+                    "sessionId": "site-a.efsess_1.abcdef",
+                    "finalUrl": "https://app.example.com/pricing",
+                    "markdown": "# Pricing",
+                    "actions": [{"index": 0, "type": "observe", "elements": '[1] button "Annual"'}],
+                    "actionScreenshots": ["/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA=="],
+                    "packSeq": 0,
+                }
+            ),
+        ),
+    )
+    aresponses.add(
+        HOST,
+        "/v1/interact",
+        "POST",
+        aresponses.Response(
+            status=200,
+            headers={"Content-Type": "application/json"},
+            text=json.dumps(
+                {
+                    "ok": True,
+                    "sessionId": "site-a.efsess_1.abcdef",
+                    "closed": True,
+                    "finalUrl": "https://app.example.com/pricing",
+                    "markdown": "# Pricing ($240/yr)",
+                    "actions": [{"index": 0, "type": "click", "ref": 1, "dispatch": "trusted"}],
+                    "packSeq": 0,
+                }
+            ),
+        ),
+    )
+    async with aiohttp.ClientSession() as session:
+        client = EdgeFetchClient(HUB, CALLER_KEY, session)
+        hlth = await client.health()
+        assert hlth.ok is True
+        assert hlth.pack_seq == 0
+        assert hlth.pack_expired is False
+
+        step1 = await client.interact(
+            "https://app.example.com/pricing",
+            actions=[{"type": "observe"}],
+            keep_session=True,
+            include_screenshots=True,
+        )
+        assert step1.ok is True
+        assert step1.session_id == "site-a.efsess_1.abcdef"
+        assert step1.pack_seq == 0
+        assert len(step1.action_screenshots) == 1
+
+        step2 = await client.interact(
+            session_id=step1.session_id,
+            actions=[{"type": "click", "ref": 1}],
+            close_session=True,
+            visibility="private",
+        )
+        assert step2.closed is True
+        assert "$240/yr" in (step2.markdown or "")

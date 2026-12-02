@@ -19,6 +19,7 @@ EXPECTED_ROUTES: tuple[tuple[str, str], ...] = (
     ("/openapi.json", "get"),
     ("/v1/capabilities", "get"),
     ("/v1/scrape", "post"),
+    ("/v1/interact", "post"),
     ("/v1/search", "post"),
     ("/v1/extract", "post"),
     ("/v1/catalog", "post"),
@@ -167,6 +168,35 @@ def verify_contract(spec: dict[str, Any], model_literals: dict[str, list[str]]) 
                 errors.append(f"ScrapeRequest.formats string enum missing '{req_fmt}'")
         if "json" not in obj_types:
             errors.append("ScrapeRequest.formats object type enum missing 'json'")
+
+    health_props = schemas.get("HealthResponse", {}).get("properties", {})
+    if not isinstance(health_props, dict) or "packSeq" not in health_props:
+        errors.append("HealthResponse.properties missing 'packSeq'")
+
+    interact_items = (
+        schemas.get("InteractRequest", {}).get("properties", {}).get("actions", {}).get("items", {})
+    )
+    interact_props = (
+        interact_items.get("properties", {}) if isinstance(interact_items, dict) else {}
+    )
+    if not isinstance(interact_props, dict) or "ref" not in interact_props:
+        errors.append("InteractRequest.actions.items.properties missing 'ref'")
+    interact_type_enum = (
+        interact_props.get("type", {}).get("enum") if isinstance(interact_props, dict) else None
+    )
+    local_interact_types = model_literals.get("InteractActionType")
+    if local_interact_types is None:
+        errors.append("Missing Literal type alias 'InteractActionType' in src/edgefetch/models.py")
+    elif not isinstance(interact_type_enum, list):
+        errors.append("InteractRequest.actions.items.properties.type missing 'enum' list")
+    else:
+        upstream_interact_set = {str(x) for x in interact_type_enum}
+        local_interact_set = set(local_interact_types)
+        if local_interact_set != upstream_interact_set:
+            errors.append(
+                f"Enum drift for InteractActionType vs InteractRequest.actions.type: "
+                f"local={sorted(local_interact_set)} != upstream={sorted(upstream_interact_set)}"
+            )
 
     return errors
 
