@@ -6,8 +6,16 @@ Designed for integrations such as [Home Assistant](https://www.home-assistant.io
 
 ## Installation
 
+Install directly from GitHub:
+
 ```bash
-pip install edgefetch
+pip install "git+https://github.com/bartrumb/edgefetch-python.git"
+```
+
+Or with `uv`:
+
+```bash
+uv add "git+https://github.com/bartrumb/edgefetch-python.git"
 ```
 
 ## Usage
