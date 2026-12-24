@@ -1,5 +1,10 @@
 # edgefetch
 
+> [!IMPORTANT]
+> This repository is archived and no longer updated. EdgeFetch lives in [bartrumb/edgefetch](https://github.com/bartrumb/edgefetch).
+> For Python, use the single-file client [`edgefetch_client.py`](https://github.com/bartrumb/edgefetch/blob/main/sdk/py/edgefetch_client.py).
+> The [Home Assistant integration](https://github.com/bartrumb/edgefetch-homeassistant) includes its own copy of the async client.
+
 Async-only Python client (`aiohttp`, Python 3.13+) for the [EdgeFetch](https://edgefetch.dev) Hub HTTP API.
 
 Designed for integrations such as [Home Assistant](https://www.home-assistant.io/) where the caller owns and shares a single `aiohttp.ClientSession`. All extraction, adapter routing (491+ built-in adapters), politeness (`robots.txt` + per-host pacing), and search fusion run on the EdgeFetch Hub and Go worker nodes — this library is a thin typed HTTP client.
