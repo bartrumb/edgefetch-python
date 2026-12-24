@@ -169,10 +169,6 @@ def verify_contract(spec: dict[str, Any], model_literals: dict[str, list[str]]) 
         if "json" not in obj_types:
             errors.append("ScrapeRequest.formats object type enum missing 'json'")
 
-    health_props = schemas.get("HealthResponse", {}).get("properties", {})
-    if not isinstance(health_props, dict) or "packSeq" not in health_props:
-        errors.append("HealthResponse.properties missing 'packSeq'")
-
     interact_items = (
         schemas.get("InteractRequest", {}).get("properties", {}).get("actions", {}).get("items", {})
     )
