@@ -79,7 +79,6 @@ def _matching_openapi_fixture() -> dict[str, Any]:
                 "HealthResponse": {
                     "properties": {
                         "ok": {"type": "boolean"},
-                        "packSeq": {"type": "integer", "minimum": 0},
                     }
                 },
                 "InteractRequest": {
@@ -99,6 +98,7 @@ def _matching_openapi_fixture() -> dict[str, Any]:
                                             "select",
                                             "hover",
                                             "navigate",
+                                            "screenshot",
                                         ]
                                     },
                                     "ref": {"type": "integer", "minimum": 1, "maximum": 300},

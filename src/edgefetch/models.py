@@ -23,6 +23,7 @@ type InteractActionType = Literal[
     "select",
     "hover",
     "navigate",
+    "screenshot",
 ]
 
 
@@ -34,8 +35,11 @@ class InteractAction(TypedDict, total=False):
     ref: int
     value: str
     key: str
+    direction: Literal["down", "up"]
     url: str
     waitMs: int
+    screenshot: bool
+    fullPage: bool
 
 
 class JsonFormatSpec(TypedDict, total=False):
